@@ -7,6 +7,10 @@ on:
   pull_request:
   workflow_dispatch:
 
+env:
+  # Store packages must use a 4-part version whose last part is 0. The build number keeps every upload unique/increasing.
+  MSIX_VERSION: 1.0.${{ github.run_number }}.0
+
 jobs:
   build-windows:
     runs-on: windows-latest
@@ -26,15 +30,88 @@ jobs:
           Copy-Item build/Release/TavrynexoISO.exe dist/
           Get-FileHash dist/TavrynexoISO.exe -Algorithm SHA256 | Format-List
 
-      - name: Upload artifact
+      - name: Upload EXE
         uses: actions/upload-artifact@v4
         with:
-          name: TavrynexoISO-windows-x64
+          name: TavrynexoISO-windows-x64-exe
           path: dist/TavrynexoISO.exe
           if-no-files-found: error
+
+      # ---------------------------------------------------------------- MSIX (Microsoft Store)
+      - name: Stage MSIX package folder
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force msix-pkg | Out-Null
+          Copy-Item dist/TavrynexoISO.exe msix-pkg/
+          Copy-Item msix/Assets msix-pkg/Assets -Recurse
+          $m = Get-Content msix/AppxManifest.xml -Raw
+          $m = $m -replace '(<Identity[^>]*?Version=")[^"]+(")', "`${1}$env:MSIX_VERSION`${2}"
+          Set-Content -Path msix-pkg/AppxManifest.xml -Value $m -Encoding UTF8
+          Select-String -Path msix-pkg/AppxManifest.xml -Pattern 'Name=|Publisher=|Version=' | Select-Object -First 3 | ForEach-Object { $_.Line }
+
+      - name: Locate Windows SDK tools
+        shell: pwsh
+        run: |
+          $bin = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\10.*\x64\makeappx.exe" |
+                 Sort-Object FullName -Descending | Select-Object -First 1
+          if (-not $bin) { throw "makeappx.exe not found" }
+          "SDKBIN=$($bin.DirectoryName)" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          Write-Host "Using $($bin.DirectoryName)"
+
+      - name: Generate resources.pri (logo scales / target sizes)
+        shell: pwsh
+        run: |
+          & "$env:SDKBIN\makepri.exe" createconfig /cf priconfig.xml /dq en-US /pv 10.0.0 /o
+          if ($LASTEXITCODE -ne 0) { throw "makepri createconfig failed" }
+          & "$env:SDKBIN\makepri.exe" new /pr msix-pkg /cf priconfig.xml /mn msix-pkg\AppxManifest.xml /of msix-pkg\resources.pri /o
+          if ($LASTEXITCODE -ne 0) { throw "makepri new failed" }
+
+      - name: Pack MSIX (unsigned, for Microsoft Store upload)
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force msix-out | Out-Null
+          & "$env:SDKBIN\makeappx.exe" pack /d msix-pkg /p msix-out\TavrynexoISO.msix /o
+          if ($LASTEXITCODE -ne 0) { throw "makeappx pack failed" }
+          Get-Item msix-out\TavrynexoISO.msix | Format-List Name, Length
+
+      - name: Upload MSIX for Microsoft Store
+        uses: actions/upload-artifact@v4
+        with:
+          name: TavrynexoISO-msix-for-store
+          path: msix-out/TavrynexoISO.msix
+          if-no-files-found: error
+
+      # Optional: a self-signed copy so you can test-install on your own PC (the Store re-signs the real package itself)
+      - name: Create self-signed test package
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          $pub = "CN=DB86E487-92CC-4FB9-BDBC-F161416E3A4E"
+          $cert = New-SelfSignedCertificate -Type Custom -Subject $pub -KeyUsage DigitalSignature -FriendlyName "Tavrynexo ISO test" `
+                    -CertStoreLocation "Cert:\CurrentUser\My" -TextExtension @("2.5.29.37={text}1.3.6.1.5.5.7.3.3", "2.5.29.19={text}")
+          $pw = ConvertTo-SecureString -String ([guid]::NewGuid().ToString()) -Force -AsPlainText
+          New-Item -ItemType Directory -Force msix-test | Out-Null
+          Export-PfxCertificate -Cert $cert -FilePath msix-test\test.pfx -Password $pw | Out-Null
+          Export-Certificate -Cert $cert -FilePath msix-test\TavrynexoISO-test.cer | Out-Null
+          Copy-Item msix-out\TavrynexoISO.msix msix-test\TavrynexoISO-test-signed.msix
+          $plain = [System.Net.NetworkCredential]::new("", $pw).Password
+          & "$env:SDKBIN\signtool.exe" sign /fd SHA256 /a /f msix-test\test.pfx /p $plain msix-test\TavrynexoISO-test-signed.msix
+          if ($LASTEXITCODE -ne 0) { throw "signtool failed" }
+          Remove-Item msix-test\test.pfx
+
+      - name: Upload test package
+        if: hashFiles('msix-test/TavrynexoISO-test-signed.msix') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: TavrynexoISO-msix-test-signed
+          path: |
+            msix-test/TavrynexoISO-test-signed.msix
+            msix-test/TavrynexoISO-test.cer
 
       - name: Attach to GitHub release (tags only)
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: dist/TavrynexoISO.exe
+          files: |
+            dist/TavrynexoISO.exe
+            msix-out/TavrynexoISO.msix
