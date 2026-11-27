@@ -1,0 +1,96 @@
+#include <windows.h>
+#include "resource.h"
+
+// ---- icons (IDI_APP first so Explorer uses it for the .exe)
+IDI_APP     ICON "icons/app.ico"
+IDI_NEW     ICON "icons/new.ico"
+IDI_OPEN    ICON "icons/open.ico"
+IDI_SAVE    ICON "icons/save.ico"
+IDI_ADD     ICON "icons/add.ico"
+IDI_NEWDIR  ICON "icons/newdir.ico"
+IDI_DELETE  ICON "icons/delete.ico"
+IDI_EXTRACT ICON "icons/extract.ico"
+IDI_BOOT    ICON "icons/boot.ico"
+IDI_MOUNT   ICON "icons/mount.ico"
+IDI_BURN    ICON "icons/burn.ico"
+IDI_PROPS   ICON "icons/props.ico"
+IDI_HASH    ICON "icons/hash.ico"
+
+// ---- application manifest (Common Controls 6, per-monitor DPI, long paths)
+1 24 "app.manifest"
+
+// ---- properties dialog (texts are filled in at run time for the selected language)
+IDD_PROPS DIALOGEX 0, 0, 270, 215
+STYLE DS_MODALFRAME | DS_SHELLFONT | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "Properties"
+FONT 9, "Segoe UI", 400, 0, 1
+BEGIN
+    LTEXT        "", IDC_P_L1, 10, 12, 82, 10
+    EDITTEXT     IDC_P_LABEL, 95, 10, 165, 13, ES_AUTOHSCROLL
+    LTEXT        "", IDC_P_L2, 10, 30, 82, 10
+    EDITTEXT     IDC_P_PUB, 95, 28, 165, 13, ES_AUTOHSCROLL
+    LTEXT        "", IDC_P_L3, 10, 48, 82, 10
+    EDITTEXT     IDC_P_PREP, 95, 46, 165, 13, ES_AUTOHSCROLL
+    LTEXT        "", IDC_P_L4, 10, 66, 82, 10
+    EDITTEXT     IDC_P_APP, 95, 64, 165, 13, ES_AUTOHSCROLL
+    AUTOCHECKBOX "", IDC_P_JOLIET, 10, 86, 250, 10
+    GROUPBOX     "", IDC_P_GROUP, 10, 104, 250, 82
+    LTEXT        "", IDC_P_BIOSL, 18, 118, 70, 10
+    LTEXT        "", IDC_P_BIOSNAME, 92, 118, 160, 10
+    LTEXT        "", IDC_P_EFIL, 18, 132, 70, 10
+    LTEXT        "", IDC_P_EFINAME, 92, 132, 160, 10
+    LTEXT        "", IDC_P_SECTL, 18, 148, 120, 10
+    EDITTEXT     IDC_P_SECT, 142, 146, 40, 13, ES_NUMBER | ES_AUTOHSCROLL
+    AUTOCHECKBOX "", IDC_P_PATCH, 18, 167, 236, 10
+    DEFPUSHBUTTON "OK", IDOK, 150, 195, 50, 14
+    PUSHBUTTON   "Cancel", IDCANCEL, 210, 195, 50, 14
+END
+
+IDD_PROGRESS DIALOGEX 0, 0, 250, 64
+STYLE DS_MODALFRAME | DS_SHELLFONT | DS_CENTER | WS_POPUP | WS_CAPTION
+CAPTION "Tavrynexo ISO"
+FONT 9, "Segoe UI", 400, 0, 1
+BEGIN
+    LTEXT        "", IDC_PR_TEXT, 10, 10, 230, 10
+    CONTROL      "", IDC_PR_BAR, "msctls_progress32", WS_CHILD | WS_VISIBLE, 10, 25, 230, 12
+    PUSHBUTTON   "Cancel", IDCANCEL, 95, 44, 60, 14
+END
+
+IDD_TEXT DIALOGEX 0, 0, 300, 150
+STYLE DS_MODALFRAME | DS_SHELLFONT | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "Tavrynexo ISO"
+FONT 9, "Segoe UI", 400, 0, 1
+BEGIN
+    EDITTEXT     IDC_TX_EDIT, 8, 8, 284, 114, ES_MULTILINE | ES_READONLY | ES_AUTOVSCROLL | WS_VSCROLL
+    PUSHBUTTON   "Copy", IDC_TX_COPY, 8, 128, 60, 14
+    DEFPUSHBUTTON "OK", IDOK, 232, 128, 60, 14
+END
+
+// ---- version information
+VS_VERSION_INFO VERSIONINFO
+ FILEVERSION 1,0,0,0
+ PRODUCTVERSION 1,0,0,0
+ FILEFLAGSMASK 0x3fL
+ FILEFLAGS 0x0L
+ FILEOS 0x40004L
+ FILETYPE 0x1L
+ FILESUBTYPE 0x0L
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904b0"
+        BEGIN
+            VALUE "CompanyName", "Tavrynexo"
+            VALUE "FileDescription", "Tavrynexo ISO - ISO image tool"
+            VALUE "FileVersion", "1.0.0.0"
+            VALUE "InternalName", "TavrynexoISO"
+            VALUE "OriginalFilename", "TavrynexoISO.exe"
+            VALUE "ProductName", "Tavrynexo ISO"
+            VALUE "ProductVersion", "1.0.0.0"
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x409, 1200
+    END
+END
