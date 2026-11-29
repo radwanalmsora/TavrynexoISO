@@ -3,6 +3,12 @@
 A native Windows ISO image tool written in C++20 (Win32 API, no third-party libraries).
 Languages: English, العربية (right-to-left), Français, Español, 简体中文 — switch from **Options → Language**.
 
+[![MIT licensed](https://img.shields.io/crates/l/apkeep.svg)](./LICENSE)
+
+![apkeep logo](logo.jpg)
+
+
+
 ## Features
 - Create, open, edit and save **ISO 9660 + Joliet** images (long Unicode names, files > 4 GB via multi-extent)
 - Browse the image (folder tree + list), add files/folders (menu, toolbar, drag & drop or the local-computer pane), rename, delete, new folder
